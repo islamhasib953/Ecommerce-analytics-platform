@@ -1,0 +1,34 @@
+# --- Airflow Providers ---
+apache-airflow-providers-apache-kafka
+apache-airflow-providers-redis
+apache-airflow-providers-snowflake
+astro-run-dag
+
+# --- DBT (Pinned for Speed) ---
+# Pinned versions ensure faster Docker builds
+dbt-core==1.7.0
+dbt-snowflake==1.7.0
+
+# --- Data Processing ---
+pandas
+numpy
+pyarrow
+snowflake-connector-python[pandas]
+
+# --- Kafka ---
+kafka-python-ng
+
+# --- Database ---
+redis
+
+# --- Utilities ---
+faker
+pyyaml
+requests
+loguru
+prometheus-client
+
+# --- Testing ---
+pytest
+black
+flake8

@@ -1,0 +1,111 @@
+# Environment Variables
+.env
+
+# Python-generated files
+__pycache__/
+*.py[oc]
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+wheels/
+*.egg-info
+.installed.cfg
+*.egg
+MANIFEST
+develop-eggs/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+
+# Virtual environments
+.venv
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+airflow/logs/
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# Database
+*.db
+*.sqlite3
+
+# Airflow
+.airflow/
+airflow.db
+airflow.cfg
+unittests.cfg
+webserver_config.py
+
+# dbt
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+dbt/.user.yml
+
+# Data files (generated during runtime)
+data/*.csv
+data/*.json
+data/*.parquet
+
+# Keep documentation images
+!docs/images/*.png
+!docs/images/*.jpg
+!docs/images/*.svg
+
+# Docker volumes (auto-created)
+postgres_data/
+kafka_data/
+zookeeper_data/
+redis_data/
+
+# Snowflake private keys
+*.p8
+*.pem
+
+# Temporary files
+*.tmp
+*.temp
+.DS_Store
+Thumbs.db
+
+# UV lock file (optional - include if team uses same UV version)
+# uv.lock
+
+# Cache directories
+.cache/
+*.cache
+__pycache__/
+
+# Streamlit cache
+.streamlit/

@@ -1,0 +1,67 @@
+version: "3.1"
+services:
+  zookeeper:
+    image: zookeeper:3.9
+    ports:
+      - "2181:2181"
+    volumes:
+      - zookeeper_data:/var/lib/zookeeper/data
+      - zookeeper_log:/var/lib/zookeeper/log
+
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    ports:
+      - "29092:29092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+    depends_on:
+      - zookeeper
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui
+    ports:
+      - "8082:8080"
+    environment:
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+    depends_on:
+      - kafka
+
+  data-redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+  
+  # streamlit:
+  #   build: ./src/dashboard   # هيقرا الـ Dockerfile من فولدر dashboard
+  #   image: my-streamlit-app:latest
+  #   ports:
+  #     - "8501:8501"
+  #   environment:
+  #     KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+  #     REDIS_HOST: data-redis
+  #     REDIS_PORT: 6379
+  #     SNOWFLAKE_ACCOUNT: ${SNOWFLAKE_ACCOUNT}
+  #     SNOWFLAKE_USER: ${SNOWFLAKE_USER}
+  #     SNOWFLAKE_PASSWORD: ${SNOWFLAKE_PASSWORD}
+  #     SNOWFLAKE_WAREHOUSE: ${SNOWFLAKE_WAREHOUSE}
+  #     SNOWFLAKE_DATABASE: ${SNOWFLAKE_DATABASE}
+  #     SNOWFLAKE_SCHEMA: ${SNOWFLAKE_SCHEMA}
+  #   volumes:
+  #     - ./src/dashboard:/app
+  #   depends_on:
+  #     - kafka
+  #     - data-redis
+
+volumes:
+  zookeeper_data:
+  zookeeper_log:
+  kafka_data:
+  redis_data:

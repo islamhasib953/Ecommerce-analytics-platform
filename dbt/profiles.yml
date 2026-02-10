@@ -1,0 +1,14 @@
+ecommerce_analytics:
+  target: dev
+  outputs:
+    dev:
+      type: snowflake
+      account: nm06988.me-central-1.aws
+      user: ISLAM
+      password: B9AvLRb93y8RUpi
+      role: ACCOUNTADMIN
+      warehouse: COMPUTE_WH
+      database: ECOMMERCE_DB
+      schema: RAW_DATA
+      threads: 4
+      client_session_keep_alive: False

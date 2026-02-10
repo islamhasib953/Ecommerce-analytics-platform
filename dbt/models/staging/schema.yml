@@ -1,0 +1,57 @@
+version: 2
+
+sources:
+  - name: raw
+    database: ECOMMERCE_DB
+    schema: RAW_DATA
+    tables:
+      - name: kafka_events_silver
+        description: "Real-time Kafka events from Snowflake consumer"
+        columns:
+          - name: event_id
+            description: "Unique event identifier"
+          - name: event_timestamp
+            description: "Event timestamp"
+          - name: customer_id
+            description: "Customer identifier"
+          - name: product_id
+            description: "Product identifier"
+          - name: event_type
+            description: "Type of event"
+          - name: category
+            description: "Product category"
+          - name: price
+            description: "Product price"
+          - name: quantity
+            description: "Quantity"
+
+models:
+  - name: stg_events
+    description: "Staging model for cleaned and standardized events"
+    columns:
+      - name: event_id
+        description: "Unique event identifier"
+        tests:
+          - unique
+          - not_null
+      - name: event_type
+        description: "Type of event"
+      - name: total_amount
+        description: "Price * Quantity for the event"
+  
+  - name: stg_kafka_events
+    description: "Staging model for real-time Kafka events"
+    columns:
+      - name: event_id
+        description: "Unique event identifier"
+        tests:
+          - unique
+          - not_null
+      - name: event_timestamp
+        description: "Event timestamp"
+        tests:
+          - not_null
+      - name: customer_id
+        description: "Customer identifier"
+        tests:
+          - not_null
