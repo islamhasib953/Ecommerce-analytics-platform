@@ -27,6 +27,7 @@ pyyaml
 requests
 loguru
 prometheus-client
+python-dotenv
 
 # --- Testing ---
 pytest

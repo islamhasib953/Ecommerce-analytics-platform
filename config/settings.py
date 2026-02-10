@@ -1,30 +1,35 @@
 """
 Configuration settings for E-Commerce Data Pipeline
-All configurations are centralized here - no .env file needed
+All configurations are loaded from .env file
 """
 import os
 from pathlib import Path
 
+from dotenv import load_dotenv
+
+# Load environment variables from .env file
+load_dotenv()
+
 
 class SnowflakeConfig:
     """Snowflake connection settings"""
-    ACCOUNT = "nm06988.me-central-1.aws"
-    USER = "ISLAM"
-    PASSWORD = "B9AvLRb93y8RUpi"
-    WAREHOUSE = "COMPUTE_WH"
-    DATABASE = "ECOMMERCE_DB"
-    SCHEMA = "RAW_DATA"
-    ROLE = "ACCOUNTADMIN"
+    ACCOUNT = os.getenv("SNOWFLAKE_ACCOUNT", "your_account")
+    USER = os.getenv("SNOWFLAKE_USER", "your_user")
+    PASSWORD = os.getenv("SNOWFLAKE_PASSWORD", "your_password")
+    WAREHOUSE = os.getenv("SNOWFLAKE_WAREHOUSE", "COMPUTE_WH")
+    DATABASE = os.getenv("SNOWFLAKE_DATABASE", "ECOMMERCE_DB")
+    SCHEMA = os.getenv("SNOWFLAKE_SCHEMA", "RAW_DATA")
+    ROLE = os.getenv("SNOWFLAKE_ROLE", "ACCOUNTADMIN")
 
 class KafkaConfig:
     """Kafka settings"""
-    BOOTSTRAP_SERVERS = "localhost:29092"
+    BOOTSTRAP_SERVERS = os.getenv("KAFKA_BOOTSTRAP_SERVERS", "localhost:29092")
     
     # Topics
-    RAW_TOPIC = "raw_events"
-    PROCESSED_TOPIC = "processed_events"
-    CLEAN_TOPIC = "clean_events"  # Alias for processed
-    ANALYTICS_TOPIC = "analytics_events"
+    RAW_TOPIC = os.getenv("KAFKA_TOPIC_RAW", "raw_events")
+    PROCESSED_TOPIC = os.getenv("KAFKA_TOPIC_PROCESSED", "processed_events")
+    CLEAN_TOPIC = os.getenv("KAFKA_TOPIC_CLEAN", "clean_events")  # Alias for processed
+    ANALYTICS_TOPIC = os.getenv("KAFKA_TOPIC_ANALYTICS", "analytics_events")
     
     # Consumer Groups
     PROCESSOR_GROUP = "stream_processor_group"
@@ -63,28 +68,16 @@ class KafkaConfig:
 
 class RedisConfig:
     """Redis cache settings"""
-    HOST = "localhost"
-    PORT = 6379
+    HOST = os.getenv("REDIS_HOST", "localhost")
+    PORT = int(os.getenv("REDIS_PORT", "6379"))
     DB = 0
     DECODE_RESPONSES = True
 
-class MinIOConfig:
-    """MinIO object storage settings"""
-    ENDPOINT = "localhost:9000"
-    ACCESS_KEY = "minioadmin"
-    SECRET_KEY = "minioadmin"
-    SECURE = False
-    
-    # Buckets
-    RAW_DATA_BUCKET = "raw-data"
-    PROCESSED_DATA_BUCKET = "processed-data"
-    BACKUP_BUCKET = "backups"
-
 class AppConfig:
     """Application settings"""
-    LOG_LEVEL = "INFO"
-    EVENTS_PER_SECOND = 20
-    BATCH_SIZE = 100
+    LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
+    EVENTS_PER_SECOND = int(os.getenv("EVENTS_PER_SECOND", "20"))
+    BATCH_SIZE = int(os.getenv("BATCH_SIZE", "100"))
     
     # Project paths
     PROJECT_ROOT = Path(__file__).parent.parent
@@ -208,16 +201,5 @@ class DashboardConfig:
     # Chart settings
     CHART_HEIGHT = 400
     TABLE_HEIGHT = 400
-
-
-class SparkConfig:
-    """Spark configuration"""
-    APP_NAME = "E-Commerce Analytics"
-    MASTER = "spark://spark-master:7077"
-    
-    # Resources
-    EXECUTOR_MEMORY = "2g"
-    EXECUTOR_CORES = 2
-    DRIVER_MEMORY = "1g"
 
 

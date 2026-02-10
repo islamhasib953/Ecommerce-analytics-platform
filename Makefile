@@ -49,9 +49,6 @@ start:
 	@echo "Services running:"
 	@echo "  - Kafka UI:      http://localhost:8080"
 	@echo "  - Airflow:       http://localhost:8081"
-	@echo "  - Grafana:       http://localhost:3000"
-	@echo "  - Spark Master:  http://localhost:8082"
-	@echo "  - MinIO Console: http://localhost:9001"
 
 # Run Producer
 producer:

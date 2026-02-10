@@ -102,7 +102,7 @@ This platform demonstrates a complete real-time analytics pipeline that:
 10. **Business Analytics Dashboard** (Port 8501): Reads from Gold layer (`RAW_DATA_ANALYTICS` schema)
 11. **Redis Caching**: 5-minute TTL for dashboard query acceleration
 
-> **📝 Note:** All configuration is in `config/settings.py` - no `.env` file needed!
+> **📝 Note:** All configuration is loaded from `.env` file - copy `env.example` to `.env` and update with your credentials!
 
 ---
 
@@ -226,33 +226,38 @@ source .venv/bin/activate
 uv pip install -r requirements.txt
 ```
 
-### Step 5: Configure Snowflake Credentials
+### Step 5: Configure Environment Variables
 
-**Edit `config/settings.py`** with your Snowflake credentials:
+Copy the example environment file and fill in your Snowflake credentials:
 
-```python
-class SnowflakeConfig:
-    """Snowflake connection settings"""
-    ACCOUNT = "your_account.region.cloud"  # e.g., nm06988.me-central-1.aws
-    USER = "YOUR_USERNAME"
-    PASSWORD = "YOUR_PASSWORD"
-    WAREHOUSE = "COMPUTE_WH"
-    DATABASE = "ECOMMERCE_DB"
-    SCHEMA = "RAW_DATA"
-    ROLE = "ACCOUNTADMIN"
+**Windows (PowerShell):**
+```powershell
+Copy-Item env.example .env
 ```
 
-**Also update `dbt/profiles.yml`:**
+**macOS/Linux:**
+```bash
+cp env.example .env
+```
 
-```yaml
-ecommerce_analytics:
-  target: dev
-  outputs:
-    dev:
-      account: your_account.region.cloud
-      user: YOUR_USERNAME
-      password: YOUR_PASSWORD
-      # ... rest stays same
+Then edit the `.env` file with your credentials:
+
+```bash
+# Open .env file in your editor
+# Windows: notepad .env
+# macOS: nano .env
+# Linux: nano .env
+```
+
+**Update these values in `.env`:**
+```dotenv
+SNOWFLAKE_ACCOUNT=your_account.region.cloud  # e.g., nm06988.me-central-1.aws
+SNOWFLAKE_USER=YOUR_USERNAME
+SNOWFLAKE_PASSWORD=YOUR_PASSWORD
+SNOWFLAKE_WAREHOUSE=COMPUTE_WH
+SNOWFLAKE_DATABASE=ECOMMERCE_DB
+SNOWFLAKE_SCHEMA=RAW_DATA
+SNOWFLAKE_ROLE=ACCOUNTADMIN
 ```
 
 > **💡 Tip:** All other settings (Kafka, Redis) use default values and work with Docker Compose without changes.
@@ -506,75 +511,259 @@ cd dbt
 
 This will create 9 analytics models in `RAW_DATA_ANALYTICS` schema.
 
+---
+
+### Understanding the Pipeline Flow
+
+Before running the components, understand how data flows through the system:
+
+```
+1. Producer → Kafka (raw_events)
+2. Processor → Reads from raw_events → Validates → Kafka (clean_events)
+3. Consumer → Reads from clean_events → Snowflake (KAFKA_EVENTS_SILVER)
+4. Dashboards → Read from Snowflake tables
+```
+
+**Important Notes:**
+- ⚠️ **Order matters:** Start in sequence (Producer → Processor → Consumer → Dashboards)
+- 🔄 **Keep running:** All terminals must stay open and running
+- ⏱️ **Wait time:** Allow 10-30 seconds between starting each component
+- 📊 **Data flow:** If Producer stops, no new data flows through the pipeline
+- 🔍 **Monitoring:** Watch terminal outputs to ensure no errors
+
+---
+
 ### Running the Data Pipeline
 
-Open **4 separate terminal windows** (all with virtual environment activated):
+**Important:** You need to run these components in **4 separate terminals**. Each component must run continuously.
 
-**Terminal 1 - Event Producer:**
-```bash
-# Windows
+#### Step 1: Start Event Producer (Terminal 1)
+
+The producer generates realistic e-commerce events and sends them to Kafka.
+
+**Windows (PowerShell):**
+```powershell
+# Navigate to project directory
+cd C:\learn\Ecommerce-analytics-platform
+
+# Activate virtual environment
 .\.venv\Scripts\activate
+
+# Run producer
+python src\producers\enhanced_event_producer.py
+```
+
+**macOS/Linux:**
+```bash
+# Navigate to project directory
+cd ~/Ecommerce-analytics-platform
+
+# Activate virtual environment
+source .venv/bin/activate
+
+# Run producer
+python src/producers/enhanced_event_producer.py
+```
+
+**Expected Output:** You should see messages like:
+```
+✅ Connected to Kafka
+📤 Produced event: PAGE_VIEW | User: user_123 | Session: session_456
+📤 Produced event: PRODUCT_VIEW | Product: prod_789
+```
+
+---
+
+#### Step 2: Start Stream Processor (Terminal 2)
+
+The processor validates and cleans events from `raw_events` → `clean_events` topic.
+
+**Windows (PowerShell):**
+```powershell
+# Open NEW terminal window
+cd C:\learn\Ecommerce-analytics-platform
+
+# Activate virtual environment
+.\.venv\Scripts\activate
+
+# Run processor
+python src\processors\stream_processor.py
+```
+
+**macOS/Linux:**
+```bash
+# Open NEW terminal window
+cd ~/Ecommerce-analytics-platform
+
+# Activate virtual environment
+source .venv/bin/activate
+
+# Run processor
+python src/processors/stream_processor.py
+```
+
+**Expected Output:**
+```
+✅ Stream processor started
+🔄 Processing event: event_id_123 | Type: PRODUCT_VIEW
+✅ Valid event sent to clean_events
+```
+
+---
+
+#### Step 3: Start Snowflake Consumer (Terminal 3)
+
+The consumer loads clean events into Snowflake `KAFKA_EVENTS_SILVER` table.
+
+**Windows (PowerShell):**
+```powershell
+# Open NEW terminal window
+cd C:\learn\Ecommerce-analytics-platform
+
+# Activate virtual environment
+.\.venv\Scripts\activate
+
+# Run consumer
+python src\consumers\snowflake_consumer.py
+```
+
+**macOS/Linux:**
+```bash
+# Open NEW terminal window
+cd ~/Ecommerce-analytics-platform
+
+# Activate virtual environment
+source .venv/bin/activate
+
+# Run consumer
+python src/consumers/snowflake_consumer.py
+```
+
+**Expected Output:**
+```
+✅ Connected to Snowflake
+✅ Connected to Kafka
+💾 Batch inserted: 100 events to Snowflake
+📊 Total processed: 500 events
+```
+
+---
+
+#### Step 4: Start Business Dashboard (Terminal 4)
+
+The dashboard visualizes analytics from the `RAW_DATA_ANALYTICS` schema.
+
+**Windows (PowerShell):**
+```powershell
+# Open NEW terminal window
+cd C:\learn\Ecommerce-analytics-platform
+
+# Activate virtual environment
+.\.venv\Scripts\activate
+
+# Run dashboard
+streamlit run src\dashboard\business_analytics_v2.py --server.port 8501
+```
+
+**macOS/Linux:**
+```bash
+# Open NEW terminal window
+cd ~/Ecommerce-analytics-platform
+
+# Activate virtual environment
+source .venv/bin/activate
+
+# Run dashboard
+streamlit run src/dashboard/business_analytics_v2.py --server.port 8501
+```
+
+**Access Dashboard:** Open browser at [http://localhost:8501](http://localhost:8501)
+
+---
+
+#### Optional: Start Real-time Dashboard (Terminal 5)
+
+Monitor live events from the `RAW_DATA` schema in real-time.
+
+**Windows (PowerShell):**
+```powershell
+# Open NEW terminal window
+cd C:\learn\Ecommerce-analytics-platform
+
+# Activate virtual environment
+.\.venv\Scripts\activate
+
+# Run real-time dashboard
+streamlit run src\dashboard\realtime_live_v2.py --server.port 8502
+```
+
+**macOS/Linux:**
+```bash
+# Open NEW terminal window
+cd ~/Ecommerce-analytics-platform
+
+# Activate virtual environment
+source .venv/bin/activate
+
+# Run real-time dashboard
+streamlit run src/dashboard/realtime_live_v2.py --server.port 8502
+```
+
+**Access Dashboard:** Open browser at [http://localhost:8502](http://localhost:8502)
+
+---
+
+### 📋 Quick Commands Summary
+
+For quick reference, here are all commands in one place:
+
+**Windows (PowerShell):**
+```powershell
+# Terminal 1 - Producer
+.\.venv\Scripts\activate
+python src\producers\enhanced_event_producer.py
+
+# Terminal 2 - Processor
+.\.venv\Scripts\activate
+python src\processors\stream_processor.py
+
+# Terminal 3 - Consumer
+.\.venv\Scripts\activate
+python src\consumers\snowflake_consumer.py
+
+# Terminal 4 - Dashboard
+.\.venv\Scripts\activate
+streamlit run src\dashboard\business_analytics_v2.py --server.port 8501
+
+# Terminal 5 - Real-time Dashboard (Optional)
+.\.venv\Scripts\activate
+streamlit run src\dashboard\realtime_live_v2.py --server.port 8502
+```
+
+**macOS/Linux:**
+```bash
+# Terminal 1 - Producer
+source .venv/bin/activate
 python src/producers/enhanced_event_producer.py
 
-# macOS/Linux
-source .venv/bin/activate
-python src/producers/enhanced_event_producer.py
-```
-Generates 10-20 events/second (page views, carts, purchases)
-
-**Terminal 2 - Stream Processor:**
-```bash
-# Windows
-.\.venv\Scripts\activate
-python src/processors/stream_processor.py
-
-# macOS/Linux
+# Terminal 2 - Processor
 source .venv/bin/activate
 python src/processors/stream_processor.py
-```
-Validates and cleans events from `raw_events` → `clean_events`
 
-**Terminal 3 - Snowflake Consumer:**
-```bash
-# Windows
-.\.venv\Scripts\activate
-python src/consumers/snowflake_consumer.py
-
-# macOS/Linux
+# Terminal 3 - Consumer
 source .venv/bin/activate
 python src/consumers/snowflake_consumer.py
-```
-Writes clean events to Snowflake `KAFKA_EVENTS_SILVER` table
 
-**Terminal 4 - Business Dashboard:**
-```bash
-# Windows
-.\.venv\Scripts\activate
-$env:SNOWFLAKE_DATABASE='ECOMMERCE_DB'
-$env:SNOWFLAKE_SCHEMA='RAW_DATA_ANALYTICS'
+# Terminal 4 - Dashboard
+source .venv/bin/activate
 streamlit run src/dashboard/business_analytics_v2.py --server.port 8501
 
-# macOS/Linux
+# Terminal 5 - Real-time Dashboard (Optional)
 source .venv/bin/activate
-export SNOWFLAKE_DATABASE='ECOMMERCE_DB'
-export SNOWFLAKE_SCHEMA='RAW_DATA_ANALYTICS'
-streamlit run src/dashboard/business_analytics_v2.py --server.port 8501
-```
-
-**Optional Terminal 5 - Real-time Dashboard:**
-```bash
-# Windows
-.\.venv\Scripts\activate
-$env:SNOWFLAKE_DATABASE='ECOMMERCE_DB'
-$env:SNOWFLAKE_SCHEMA='RAW_DATA'
-streamlit run src/dashboard/realtime_live_v2.py --server.port 8502
-
-# macOS/Linux
-source .venv/bin/activate
-export SNOWFLAKE_DATABASE='ECOMMERCE_DB'
-export SNOWFLAKE_SCHEMA='RAW_DATA'
 streamlit run src/dashboard/realtime_live_v2.py --server.port 8502
 ```
+
+---
 
 ### Accessing Services
 
@@ -584,6 +773,75 @@ streamlit run src/dashboard/realtime_live_v2.py --server.port 8502
 | **Business Dashboard** | [http://localhost:8501](http://localhost:8501) | No auth |
 | **Real-time Dashboard** | [http://localhost:8502](http://localhost:8502) | No auth |
 | **Kafka UI** | [http://localhost:8082](http://localhost:8082) | No auth |
+
+---
+
+### ⚠️ Common Issues When Running Components
+
+#### Producer Issues
+
+**Problem:** `ModuleNotFoundError: No module named 'kafka'`
+```powershell
+# Solution: Install dependencies
+.\.venv\Scripts\activate
+uv pip install -r requirements.txt
+```
+
+**Problem:** `Connection refused to Kafka`
+```powershell
+# Solution: Ensure Kafka is running
+docker ps | Select-String kafka
+# If not running, start Docker services
+astro dev start
+```
+
+#### Processor Issues
+
+**Problem:** `No messages in raw_events topic`
+```
+# Solution: Ensure Producer is running first
+# Check Terminal 1 - Producer should show "Produced event" messages
+```
+
+**Problem:** `Consumer group rebalancing`
+```
+# Normal behavior - wait 30 seconds for stabilization
+```
+
+#### Consumer Issues
+
+**Problem:** `Snowflake authentication failed`
+```powershell
+# Solution: Check .env file credentials
+notepad .env
+# Verify SNOWFLAKE_ACCOUNT, SNOWFLAKE_USER, SNOWFLAKE_PASSWORD
+```
+
+**Problem:** `Table KAFKA_EVENTS_SILVER does not exist`
+```powershell
+# Solution: Run Snowflake initialization script (Step 7)
+python -c "from src.utils.connections import get_snowflake_connection; ..."
+```
+
+#### Dashboard Issues
+
+**Problem:** `No data showing in dashboard`
+```powershell
+# Solution 1: Run dbt models first
+cd dbt
+.\run-dbt.ps1
+
+# Solution 2: Ensure Consumer has written data to Snowflake
+# Check Terminal 3 - Consumer should show "Batch inserted" messages
+```
+
+**Problem:** `Port 8501 already in use`
+```powershell
+# Solution: Kill process using the port
+Get-NetTCPConnection -LocalPort 8501 | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }
+```
+
+---
 
 ### Airflow DAGs
 
@@ -598,6 +856,102 @@ Enable and run the DAGs in Airflow UI:
    - Monitors system health
    - Tracks real-time metrics
    - Alerts on anomalies
+
+---
+
+### ✅ Verify Pipeline is Working
+
+Follow these steps to confirm everything is running correctly:
+
+#### 1. Check Kafka Topics
+
+**Verify topics exist:**
+```powershell
+docker exec ecommerce_kafka kafka-topics --list --bootstrap-server kafka:9092
+```
+
+**Expected output:**
+```
+raw_events
+clean_events
+```
+
+**Check messages in raw_events topic:**
+```powershell
+docker exec ecommerce_kafka kafka-console-consumer --bootstrap-server kafka:9092 --topic raw_events --from-beginning --max-messages 5
+```
+
+You should see JSON event data.
+
+#### 2. Check Snowflake Data
+
+**Query Snowflake to verify data is being inserted:**
+```sql
+-- In Snowflake UI or using Python
+SELECT COUNT(*) as total_events, 
+       MAX(CREATED_AT) as latest_event
+FROM RAW_DATA.KAFKA_EVENTS_SILVER;
+
+-- Should show increasing count and recent timestamp
+```
+
+**Check event distribution:**
+```sql
+SELECT EVENT_TYPE, COUNT(*) as count
+FROM RAW_DATA.KAFKA_EVENTS_SILVER
+GROUP BY EVENT_TYPE
+ORDER BY count DESC;
+```
+
+#### 3. Monitor Terminal Outputs
+
+**Terminal 1 (Producer):** Should show:
+```
+✅ Connected to Kafka
+📤 Event produced: event_id_123 | Type: PRODUCT_VIEW
+📊 Total events produced: 1500
+```
+
+**Terminal 2 (Processor):** Should show:
+```
+✅ Processor started
+🔄 Processing batch of 100 events
+✅ Sent to clean_events topic
+```
+
+**Terminal 3 (Consumer):** Should show:
+```
+✅ Connected to Snowflake
+💾 Batch of 100 events inserted
+📊 Total inserted: 2500 events
+```
+
+**Terminal 4 (Dashboard):** Should show:
+```
+You can now view your Streamlit app in your browser.
+Local URL: http://localhost:8501
+```
+
+#### 4. Check Dashboards
+
+**Business Dashboard (http://localhost:8501):**
+- Should show KPIs with numbers (not zeros)
+- Revenue chart should show data points
+- Product table should list products
+
+**Real-time Dashboard (http://localhost:8502):**
+- Event stream should update every 10 seconds
+- Event type distribution chart should show data
+- Active sessions count should be > 0
+
+#### 5. Check Kafka UI
+
+Open [http://localhost:8082](http://localhost:8082) and verify:
+- Topics `raw_events` and `clean_events` exist
+- Messages are flowing (check message count)
+- No consumer group lag (lag should be < 100)
+
+---
 
 ### Stopping the Platform
 
@@ -652,10 +1006,12 @@ ecommerce-analytics-platform/
 │       ├── validators.py        # Data validation utilities
 │       └── redis_cache_enhanced.py  # Redis caching layer
 ├── config/                      # Configuration files
-│   └── settings.py              # All application settings (Snowflake, Kafka, Redis)
+│   └── settings.py              # Application settings (loaded from .env)
 ├── tests/                       # Unit tests
 ├── include/                     # Static files
 ├── logs/                        # Application logs
+├── .env                         # Environment variables (copy from env.example)
+├── env.example                  # Example environment configuration
 ├── project_structure.png        # Architecture diagram
 ├── docker-compose.override.yml  # Additional Docker services
 ├── Dockerfile                   # Airflow Docker image
@@ -666,7 +1022,7 @@ ecommerce-analytics-platform/
 └── README.md                    # This file
 ```
 
-> **📝 Note**: All configurations are in `config/settings.py` - no `.env` file needed!
+> **📝 Note**: Configuration is loaded from `.env` file - copy `env.example` to `.env` and update with your credentials!
 
 ---
 

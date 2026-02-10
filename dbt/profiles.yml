@@ -3,12 +3,12 @@ ecommerce_analytics:
   outputs:
     dev:
       type: snowflake
-      account: nm06988.me-central-1.aws
-      user: ISLAM
-      password: B9AvLRb93y8RUpi
-      role: ACCOUNTADMIN
-      warehouse: COMPUTE_WH
-      database: ECOMMERCE_DB
-      schema: RAW_DATA
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT', 'your_account.region.cloud') }}"
+      user: "{{ env_var('SNOWFLAKE_USER', 'YOUR_USERNAME') }}"
+      password: "{{ env_var('SNOWFLAKE_PASSWORD', 'YOUR_PASSWORD') }}"
+      role: "{{ env_var('SNOWFLAKE_ROLE', 'ACCOUNTADMIN') }}"
+      warehouse: "{{ env_var('SNOWFLAKE_WAREHOUSE', 'COMPUTE_WH') }}"
+      database: "{{ env_var('SNOWFLAKE_DATABASE', 'ECOMMERCE_DB') }}"
+      schema: "{{ env_var('SNOWFLAKE_SCHEMA', 'RAW_DATA') }}"
       threads: 4
       client_session_keep_alive: False
